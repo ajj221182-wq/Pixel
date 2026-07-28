@@ -1,0 +1,15 @@
+[Unit]
+Description=Pixel Activity Monitor
+After=graphical-session.target
+
+[Service]
+Type=forking
+ExecStart=/usr/local/bin/pixel start
+ExecStop=/usr/local/bin/pixel stop
+PIDFile=%h/.local/share/pixel/pixel.pid
+Restart=on-failure
+RestartSec=5s
+Environment=DISPLAY=:0
+
+[Install]
+WantedBy=default.target

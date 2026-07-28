@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pixel Report — {{ summary.date }}</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"
+        crossorigin="anonymous"></script>
+<style>
+  :root {
+    --bg: #f8f9fa;
+    --surface: #ffffff;
+    --border: #e0e4e8;
+    --text: #1a1d23;
+    --muted: #6b7280;
+    --accent: #4e79a7;
+    --radius: 10px;
+    --shadow: 0 2px 8px rgba(0,0,0,.08);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1117;
+      --surface: #1e2130;
+      --border: #2e3349;
+      --text: #e8eaf0;
+      --muted: #8892a4;
+      --accent: #76b7b2;
+    }
+  }
+  :root[data-theme="light"] {
+    --bg: #f8f9fa; --surface: #ffffff; --border: #e0e4e8;
+    --text: #1a1d23; --muted: #6b7280; --accent: #4e79a7;
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f1117; --surface: #1e2130; --border: #2e3349;
+    --text: #e8eaf0; --muted: #8892a4; --accent: #76b7b2;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+    padding: 0 0 3rem;
+  }
+
+  header {
+    background: var(--accent);
+    color: #fff;
+    padding: 1.5rem 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .5rem;
+  }
+  header h1 { font-size: 1.4rem; font-weight: 700; letter-spacing: -.5px; }
+  header .meta { font-size: .85rem; opacity: .85; }
+
+  .container { max-width: 1200px; margin: 0 auto; padding: 0 1.5rem; }
+
+  section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    margin-top: 1.5rem;
+    box-shadow: var(--shadow);
+  }
+  section h2 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: 1.2rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .05em;
+  }
+
+  /* Summary cards */
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 1rem;
+  }
+  .card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.2rem 1rem;
+    text-align: center;
+  }
+  .card .value {
+    font-size: 1.8rem;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .card .label {
+    font-size: .78rem;
+    color: var(--muted);
+    margin-top: .3rem;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+  }
+  .score-green { color: #22c55e; }
+  .score-amber { color: #f59e0b; }
+  .score-red   { color: #ef4444; }
+
+  /* Chart containers */
+  .chart-wrap {
+    position: relative;
+    width: 100%;
+    overflow-x: auto;
+  }
+  canvas { max-width: 100%; }
+
+  /* App section */
+  .app-split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    align-items: start;
+  }
+  @media (max-width: 640px) { .app-split { grid-template-columns: 1fr; } }
+  .app-table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+  .app-table th, .app-table td {
+    text-align: left;
+    padding: .45rem .6rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .app-table th { color: var(--muted); font-weight: 600; font-size: .78rem; }
+  .app-icon {
+    display: inline-flex;
+    width: 22px; height: 22px;
+    border-radius: 5px;
+    align-items: center;
+    justify-content: center;
+    font-size: .7rem;
+    font-weight: 700;
+    color: #fff;
+    vertical-align: middle;
+    margin-right: .4rem;
+  }
+
+  /* Website table */
+  .site-table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+  .site-table th, .site-table td {
+    text-align: left;
+    padding: .45rem .6rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .site-table th { color: var(--muted); font-weight: 600; font-size: .78rem; }
+  .site-favicon { width: 16px; height: 16px; vertical-align: middle; margin-right: .4rem; }
+
+  /* Screenshot gallery */
+  .gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: .75rem;
+  }
+  .gallery-item {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: transform .15s;
+  }
+  .gallery-item:hover { transform: scale(1.02); }
+  .gallery-item img { width: 100%; display: block; }
+  .gallery-item .ts {
+    font-size: .72rem;
+    color: var(--muted);
+    padding: .3rem .5rem;
+    background: var(--surface);
+    text-align: center;
+  }
+
+  /* Lightbox */
+  #lightbox {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,.85);
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: .75rem;
+  }
+  #lightbox.open { display: flex; }
+  #lightbox img { max-width: 92vw; max-height: 85vh; border-radius: 6px; }
+  #lightbox .lb-close {
+    position: absolute; top: 1rem; right: 1.5rem;
+    color: #fff; font-size: 2rem; cursor: pointer; line-height: 1;
+  }
+  #lightbox .lb-caption { color: #ccc; font-size: .85rem; }
+
+  footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: .78rem;
+    margin-top: 2rem;
+  }
+
+  .empty { color: var(--muted); font-style: italic; padding: 1rem 0; }
+
+  @media print {
+    #lightbox { display: none !important; }
+    .gallery-item { cursor: default; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📊 Pixel Activity Report</h1>
+  <div class="meta">
+    <div>{{ summary.date }}</div>
+    <div>Generated at {{ generatedAt }}</div>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- Summary cards -->
+  <section id="summary">
+    <h2>Summary</h2>
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <!-- Activity timeline -->
+  <section id="timeline">
+    <h2>Activity Timeline</h2>
+    <div class="chart-wrap"><canvas id="timelineChart" height="100"></canvas></div>
+  </section>
+
+  <!-- App usage -->
+  <section id="apps">
+    <h2>App Usage</h2>
+    <div class="app-split">
+      <div class="chart-wrap" style="max-height:340px">
+        <canvas id="appPieChart"></canvas>
+      </div>
+      <div>
+        <table class="app-table">
+          <thead><tr><th>#</th><th>App</th><th>Duration</th><th>Share</th></tr></thead>
+          <tbody id="appTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Keyboard / mouse activity -->
+  <section id="activity">
+    <h2>Keyboard &amp; Mouse Activity</h2>
+    <div class="chart-wrap"><canvas id="activityChart" height="80"></canvas></div>
+  </section>
+
+  <!-- Top websites -->
+  <section id="websites">
+    <h2>Top Websites</h2>
+    <table class="site-table">
+      <thead><tr><th>#</th><th>Domain</th><th>Visits</th></tr></thead>
+      <tbody id="siteTableBody"></tbody>
+    </table>
+    <p class="empty" id="siteEmpty" style="display:none">No browser history recorded today.</p>
+  </section>
+
+  <!-- Screenshots -->
+  <section id="screenshots">
+    <h2>Screenshots</h2>
+    <div class="gallery" id="gallery"></div>
+    <p class="empty" id="galleryEmpty" style="display:none">No screenshots captured today.</p>
+  </section>
+
+</div><!-- /container -->
+
+<footer>
+  Generated by Pixel v{{ version }} &nbsp;|&nbsp; {{ generatedAt }}
+</footer>
+
+<!-- Lightbox -->
+<div id="lightbox">
+  <span class="lb-close" id="lbClose">×</span>
+  <img id="lbImg" src="" alt="">
+  <div class="lb-caption" id="lbCaption"></div>
+</div>
+
+<!-- Data island -->
+<script id="pixel-data" type="application/json">{{ chart_data_json }}</script>
+
+<script>
+(function () {
+  const DATA = JSON.parse(document.getElementById('pixel-data').textContent);
+
+  function fmtDur(secs) {
+    secs = Math.round(secs);
+    const h = Math.floor(secs / 3600);
+    const m = Math.floor((secs % 3600) / 60);
+    return h > 0 ? h + 'h ' + m + 'm' : m + 'm';
+  }
+
+  // ── Summary cards ─────────────────────────────────────────────────────
+  const s = DATA.summary;
+  const scoreClass = s.productivityScore >= 70 ? 'score-green'
+                   : s.productivityScore >= 40 ? 'score-amber' : 'score-red';
+  const cards = [
+    { value: s.trackedTime,       label: 'Tracked Time' },
+    { value: s.activeTime,        label: 'Active Time' },
+    { value: `<span class="${scoreClass}">${s.productivityScore}</span>/100`, label: 'Productivity' },
+    { value: s.appsUsed,          label: 'Apps Used' },
+    { value: s.sitesVisited,      label: 'Sites Visited' },
+    { value: s.totalKeys.toLocaleString(), label: 'Keystrokes' },
+  ];
+  document.getElementById('cards').innerHTML = cards.map(c =>
+    `<div class="card"><div class="value">${c.value}</div><div class="label">${c.label}</div></div>`
+  ).join('');
+
+  // ── Timeline chart ────────────────────────────────────────────────────
+  if (DATA.timelineDatasets.length) {
+    new Chart(document.getElementById('timelineChart'), {
+      type: 'bar',
+      data: {
+        labels: DATA.bucketLabels,
+        datasets: DATA.timelineDatasets.map(d => ({
+          ...d,
+          borderWidth: 0,
+          barPercentage: 1.0,
+          categoryPercentage: 1.0,
+        })),
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { position: 'bottom' }, tooltip: {
+          callbacks: { label: ctx => ` ${ctx.dataset.label}: ${fmtDur(ctx.raw)}` }
+        }},
+        scales: {
+          x: { stacked: true, ticks: { maxTicksLimit: 24, maxRotation: 0 } },
+          y: { stacked: true, ticks: { callback: v => fmtDur(v) } },
+        },
+      },
+    });
+  }
+
+  // ── App pie + table ───────────────────────────────────────────────────
+  const totalSecs = DATA.appDurations.reduce((a, b) => a + b, 0);
+  if (DATA.appLabels.length) {
+    new Chart(document.getElementById('appPieChart'), {
+      type: 'doughnut',
+      data: {
+        labels: DATA.appLabels.slice(0, 10),
+        datasets: [{ data: DATA.appDurations.slice(0, 10), backgroundColor: DATA.appColors.slice(0, 10), borderWidth: 2 }],
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { position: 'bottom' }, tooltip: {
+          callbacks: { label: ctx => ` ${ctx.label}: ${fmtDur(ctx.raw)}` }
+        }},
+      },
+    });
+
+    const tbody = document.getElementById('appTableBody');
+    tbody.innerHTML = DATA.appLabels.map((app, i) => {
+      const pct = totalSecs ? ((DATA.appDurations[i] / totalSecs) * 100).toFixed(1) : 0;
+      const color = DATA.appColors[i];
+      return `<tr>
+        <td>${i + 1}</td>
+        <td><span class="app-icon" style="background:${color}">${app[0].toUpperCase()}</span>${app}</td>
+        <td>${fmtDur(DATA.appDurations[i])}</td>
+        <td>${pct}%</td>
+      </tr>`;
+    }).join('');
+  }
+
+  // ── Activity chart ────────────────────────────────────────────────────
+  new Chart(document.getElementById('activityChart'), {
+    type: 'bar',
+    data: {
+      labels: DATA.hourLabels,
+      datasets: [
+        { label: 'Keystrokes', data: DATA.hourlyKeys, backgroundColor: '#4e79a7', yAxisID: 'y' },
+        { label: 'Mouse Clicks', data: DATA.hourlyClicks, type: 'line', borderColor: '#f28e2b',
+          backgroundColor: 'transparent', pointRadius: 3, yAxisID: 'y2' },
+      ],
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { position: 'bottom' } },
+      scales: {
+        y:  { beginAtZero: true, position: 'left',  title: { display: true, text: 'Keystrokes' } },
+        y2: { beginAtZero: true, position: 'right', title: { display: true, text: 'Clicks' }, grid: { drawOnChartArea: false } },
+      },
+    },
+  });
+
+  // ── Website table ─────────────────────────────────────────────────────
+  if (DATA.topDomains.length) {
+    document.getElementById('siteTableBody').innerHTML = DATA.topDomains.map((d, i) =>
+      `<tr>
+        <td>${i + 1}</td>
+        <td>
+          <img class="site-favicon" src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(d.domain)}"
+               onerror="this.style.display='none'" alt="">
+          ${d.domain}
+        </td>
+        <td>${d.visits}</td>
+      </tr>`
+    ).join('');
+  } else {
+    document.getElementById('siteEmpty').style.display = 'block';
+  }
+
+  // ── Screenshot gallery ────────────────────────────────────────────────
+  const shots = DATA.screenshots;
+  if (shots.length) {
+    document.getElementById('gallery').innerHTML = shots.map((s, i) =>
+      s.thumb_data
+        ? `<div class="gallery-item" data-src="${s.file_path}" data-cap="${s.time_str}" onclick="openLb(this)">
+             <img src="${s.thumb_data}" alt="Screenshot ${s.time_str}" loading="lazy">
+             <div class="ts">${s.time_str}</div>
+           </div>`
+        : ''
+    ).join('');
+  } else {
+    document.getElementById('galleryEmpty').style.display = 'block';
+  }
+
+  // ── Lightbox ──────────────────────────────────────────────────────────
+  window.openLb = function (el) {
+    const lb = document.getElementById('lightbox');
+    document.getElementById('lbImg').src = 'file://' + el.dataset.src;
+    document.getElementById('lbCaption').textContent = el.dataset.cap;
+    lb.classList.add('open');
+  };
+  document.getElementById('lbClose').onclick = () =>
+    document.getElementById('lightbox').classList.remove('open');
+  document.getElementById('lightbox').onclick = function (e) {
+    if (e.target === this) this.classList.remove('open');
+  };
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') document.getElementById('lightbox').classList.remove('open');
+  });
+
+})();
+</script>
+</body>
+</html>

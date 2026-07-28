@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pixel"
+version = "0.1.0"
+description = "Computer activity monitor and reporter"
+requires-python = ">=3.11"
+dependencies = [
+    "pynput>=1.7.6",
+    "mss>=9.0.0",
+    "Pillow>=10.0.0",
+    "Jinja2>=3.1.0",
+    "click>=8.1.0",
+    "schedule>=1.2.0",
+    "python-daemon>=3.0.0",
+]
+
+[project.scripts]
+pixel = "cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["pixel*"]
+
+[tool.setuptools.package-data]
+pixel = ["reports/templates/*.html"]
