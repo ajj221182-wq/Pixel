@@ -1,0 +1,339 @@
+<!--
+  C#/.NET review report template.
+
+  HOW TO USE THIS FILE:
+  - Copy it, then replace every [bracketed placeholder] with real content.
+  - Duplicate the <article class="finding"> block once per finding within a
+    severity section; delete the placeholder block itself.
+  - Delete an entire <section class="severity-group"> (and its nav link and
+    its stat tile's zero state) if that severity has zero findings — never
+    ship an empty "Critical" section with no cards in it.
+  - Keep the inline <style> block as-is; only the content inside <body>
+    changes per report. The file must stay a single self-contained HTML
+    file — no external stylesheets, fonts, or scripts — so it opens
+    correctly from a plain double-click or a `file://` link with no server.
+  - Severity colors intentionally carry a text label too (never color
+    alone) — some of these hues are sub-3:1 contrast by design on a light
+    background, so the word ("Critical"/"Major"/...) is the real signal
+    and the color is the fast-scan accent, not the only channel.
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>C#/.NET Code Review — [Component / PR / File name]</title>
+<style>
+  :root {
+    color-scheme: light;
+    --surface:      #fcfcfb;
+    --page:         #f9f9f7;
+    --ink:          #0b0b0b;
+    --ink-secondary:#52514e;
+    --ink-muted:    #898781;
+    --border:       rgba(11,11,11,0.10);
+    --gridline:     #e1e0d9;
+
+    --critical:     #d03b3b;
+    --major:        #ec835a;
+    --minor:        #fab219;
+    --nit:          #898781;
+
+    --critical-tint: #fbe9e9;
+    --major-tint:    #fdece4;
+    --minor-tint:    #fef3da;
+    --nit-tint:      #f0efec;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --surface:      #1a1a19;
+      --page:         #0d0d0d;
+      --ink:          #ffffff;
+      --ink-secondary:#c3c2b7;
+      --ink-muted:    #898781;
+      --border:       rgba(255,255,255,0.10);
+      --gridline:     #2c2c2a;
+
+      --critical:      #e66767;
+      --major:         #ec835a;
+      --minor:         #fab219;
+      --nit:           #898781;
+
+      --critical-tint: #3a2323;
+      --major-tint:    #3a2a20;
+      --minor-tint:    #3a2f16;
+      --nit-tint:      #2a2a28;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --surface:      #1a1a19;
+    --page:         #0d0d0d;
+    --ink:          #ffffff;
+    --ink-secondary:#c3c2b7;
+    --ink-muted:    #898781;
+    --border:       rgba(255,255,255,0.10);
+    --gridline:     #2c2c2a;
+
+    --critical:      #e66767;
+    --major:         #ec835a;
+    --minor:         #fab219;
+    --nit:           #898781;
+
+    --critical-tint: #3a2323;
+    --major-tint:    #3a2a20;
+    --minor-tint:    #3a2f16;
+    --nit-tint:      #2a2a28;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 32px 20px 64px; }
+
+  header.report-header { margin-bottom: 28px; }
+  header.report-header h1 { font-size: 1.5rem; margin: 0 0 6px; }
+  .meta { color: var(--ink-secondary); font-size: 0.9rem; }
+  .meta span + span::before { content: "·"; margin: 0 8px; color: var(--ink-muted); }
+
+  .summary {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 28px;
+  }
+  .summary p { margin: 0 0 16px; color: var(--ink-secondary); }
+  .stat-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: 12px;
+  }
+  .stat-tile {
+    border-radius: 10px;
+    padding: 14px 12px;
+    text-align: center;
+    border: 1px solid var(--border);
+  }
+  .stat-tile .value {
+    display: block;
+    font-size: 1.9rem;
+    font-weight: 600;
+    font-variant-numeric: proportional-nums;
+  }
+  .stat-tile .label {
+    display: block;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-top: 2px;
+  }
+  .stat-tile.critical { background: var(--critical-tint); }
+  .stat-tile.critical .value, .stat-tile.critical .label { color: var(--critical); }
+  .stat-tile.major    { background: var(--major-tint); }
+  .stat-tile.major .value, .stat-tile.major .label { color: var(--major); }
+  .stat-tile.minor    { background: var(--minor-tint); }
+  .stat-tile.minor .value, .stat-tile.minor .label { color: #8a5a00; }
+  :root[data-theme="dark"] .stat-tile.minor .value,
+  :root[data-theme="dark"] .stat-tile.minor .label { color: var(--minor); }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) .stat-tile.minor .value,
+    :root:where(:not([data-theme="light"])) .stat-tile.minor .label { color: var(--minor); }
+  }
+  .stat-tile.nit      { background: var(--nit-tint); }
+  .stat-tile.nit .value, .stat-tile.nit .label { color: var(--ink-secondary); }
+
+  nav.severity-nav {
+    display: flex; gap: 16px; flex-wrap: wrap;
+    margin-bottom: 24px; font-size: 0.9rem;
+  }
+  nav.severity-nav a { color: var(--ink-secondary); text-decoration: none; }
+  nav.severity-nav a:hover { text-decoration: underline; }
+
+  section.severity-group { margin-bottom: 32px; }
+  section.severity-group h2 {
+    font-size: 1.05rem;
+    display: flex; align-items: center; gap: 8px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--gridline);
+  }
+  h2 .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  h2.critical .dot { background: var(--critical); }
+  h2.major .dot    { background: var(--major); }
+  h2.minor .dot    { background: var(--minor); }
+  h2.nit .dot      { background: var(--nit); }
+
+  article.finding {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left-width: 4px;
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-top: 12px;
+  }
+  .finding.critical { border-left-color: var(--critical); }
+  .finding.major    { border-left-color: var(--major); }
+  .finding.minor    { border-left-color: var(--minor); }
+  .finding.nit      { border-left-color: var(--nit); }
+
+  .finding h3 { font-size: 1rem; margin: 0 0 8px; }
+  .finding .location {
+    display: inline-block;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.82rem;
+    background: var(--page);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 2px 6px;
+    color: var(--ink-secondary);
+    margin-bottom: 10px;
+  }
+  .finding p { margin: 6px 0; }
+  .finding .field-label {
+    font-weight: 600; font-size: 0.82rem;
+    text-transform: uppercase; letter-spacing: 0.03em;
+    color: var(--ink-muted);
+    display: block; margin-top: 10px;
+  }
+  .finding pre {
+    background: var(--page);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 12px;
+    overflow-x: auto;
+    font-size: 0.85rem;
+  }
+
+  ul.nit-list { list-style: none; padding: 0; margin: 12px 0 0; }
+  ul.nit-list li {
+    font-size: 0.9rem;
+    padding: 8px 12px;
+    border-left: 3px solid var(--nit);
+    background: var(--surface);
+    border-radius: 4px;
+    margin-bottom: 6px;
+  }
+  ul.nit-list .location {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: var(--ink-secondary);
+    margin-right: 8px;
+  }
+
+  section.good-parts {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+  }
+  section.good-parts h2 { border: none; padding: 0; margin: 0 0 8px; font-size: 1.05rem; }
+
+  footer.report-footer {
+    margin-top: 40px;
+    font-size: 0.8rem;
+    color: var(--ink-muted);
+    border-top: 1px solid var(--gridline);
+    padding-top: 12px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="report-header">
+    <h1>C#/.NET Code Review — [Component / PR / File name]</h1>
+    <p class="meta">
+      <span>Scope: [diff of PR #123 / <code>Orders/OrderService.cs</code> (full file) / <code>src/Payments/</code> project]</span>
+      <span>[Date]</span>
+    </p>
+  </header>
+
+  <div class="summary">
+    <p>[2-4 sentence summary: overall impression, the most important 1-2 issues if any are Critical/Major, and a genuine note on what's done well if applicable.]</p>
+    <div class="stat-tiles">
+      <div class="stat-tile critical"><span class="value">[n]</span><span class="label">Critical</span></div>
+      <div class="stat-tile major"><span class="value">[n]</span><span class="label">Major</span></div>
+      <div class="stat-tile minor"><span class="value">[n]</span><span class="label">Minor</span></div>
+      <div class="stat-tile nit"><span class="value">[n]</span><span class="label">Nit</span></div>
+    </div>
+  </div>
+
+  <nav class="severity-nav">
+    <a href="#critical">Critical</a>
+    <a href="#major">Major</a>
+    <a href="#minor">Minor</a>
+    <a href="#nit">Nit</a>
+    <a href="#good-parts">What's working well</a>
+  </nav>
+
+  <!-- Delete this whole <section> if there are zero Critical findings. -->
+  <section class="severity-group" id="critical">
+    <h2 class="critical"><span class="dot"></span> Critical</h2>
+
+    <article class="finding critical">
+      <h3>[One-line description of the problem]</h3>
+      <span class="location">path/to/File.cs:42</span>
+      <span class="field-label">Issue</span>
+      <p>[What's wrong and why it matters — the concrete failure scenario, not just "this violates rule X".]</p>
+      <span class="field-label">Fix</span>
+      <p>[Specific suggested change, in prose.]</p>
+      <!-- Optional: include a short snippet only when it clarifies the fix faster than prose. -->
+      <pre><code>// suggested replacement code, if useful</code></pre>
+    </article>
+    <!-- duplicate the <article class="finding critical"> block per additional finding -->
+  </section>
+
+  <!-- Delete this whole <section> if there are zero Major findings. -->
+  <section class="severity-group" id="major">
+    <h2 class="major"><span class="dot"></span> Major</h2>
+    <article class="finding major">
+      <h3>[One-line description]</h3>
+      <span class="location">path/to/File.cs:17</span>
+      <span class="field-label">Issue</span>
+      <p>[...]</p>
+      <span class="field-label">Fix</span>
+      <p>[...]</p>
+    </article>
+  </section>
+
+  <!-- Delete this whole <section> if there are zero Minor findings. -->
+  <section class="severity-group" id="minor">
+    <h2 class="minor"><span class="dot"></span> Minor</h2>
+    <article class="finding minor">
+      <h3>[One-line description]</h3>
+      <span class="location">path/to/File.cs:88</span>
+      <span class="field-label">Issue</span>
+      <p>[...]</p>
+      <span class="field-label">Fix</span>
+      <p>[...]</p>
+    </article>
+  </section>
+
+  <!-- Delete this whole <section> if there are zero Nit findings. Nits are
+       terse one-liners, not full Issue/Fix cards. -->
+  <section class="severity-group" id="nit">
+    <h2 class="nit"><span class="dot"></span> Nit</h2>
+    <ul class="nit-list">
+      <li><span class="location">path/to/File.cs:5</span>[short description]</li>
+      <li><span class="location">path/to/File.cs:23</span>[short description]</li>
+    </ul>
+  </section>
+
+  <!-- Optional section — include only when genuinely true; skip rather than write something generic. -->
+  <section class="good-parts" id="good-parts">
+    <h2>What's working well</h2>
+    <p>[A couple of sentences on genuinely good patterns in the reviewed code — correct disposal, good test coverage, clean use of DI, etc.]</p>
+  </section>
+
+  <footer class="report-footer">
+    Generated by the csharp-dotnet-review skill · guidelines sourced from dotnet/docs, dotnet/runtime, and dotnet/aspnetcore engineering guidelines.
+  </footer>
+
+</div>
+</body>
+</html>

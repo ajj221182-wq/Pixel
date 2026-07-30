@@ -75,20 +75,35 @@ across different pieces of code.
    shipping this as-is hurt a user or the business" pushes it up; "would this
    only bother the next reader of the code" keeps it down.
 
-5. **Write the report** using the exact structure in
-   `assets/report-template.md`. Every finding needs a one-line fix
-   suggestion, not just a description of the problem — "avoid `catch
-   (Exception)`" is a rule, "catch `SqlException` here and log the
-   connection string's *absence* of credentials, not the exception's
-   default `ToString()`" is a review comment. If the code is genuinely
-   solid in some area, say so briefly in the summary — a report that's 100%
-   criticism reads as nitpicking even when every individual point is valid.
+5. **Write the report as a colored, self-contained HTML file**, using the
+   exact structure and inline CSS in `assets/report-template.html` — copy
+   it, fill in every placeholder, and duplicate the `<article
+   class="finding">` block per finding. This is the default output format:
+   a colored report is far easier to scan by severity than a wall of
+   markdown, and the template is already dark-mode aware and needs no
+   external stylesheet or network access to render correctly from a plain
+   double-click. Only fall back to `assets/report-template.md` (plain
+   markdown) when the user specifically needs that — e.g. pasting the
+   report body directly into a GitHub PR comment, which renders markdown
+   but not arbitrary HTML/CSS.
 
-6. **Save the report** as a markdown file (e.g. `review-report.md`, or
-   `review-<component>.md` for a multi-part review) unless the user asked for
-   inline conversation output instead — a report is meant to be shared with
-   a team or attached to a PR, so a real file is usually more useful than
-   scrollback.
+   Every finding needs a one-line fix suggestion, not just a description of
+   the problem — "avoid `catch (Exception)`" is a rule, "catch
+   `SqlException` here and log the connection string's *absence* of
+   credentials, not the exception's default `ToString()`" is a review
+   comment. Delete any severity section with zero findings rather than
+   leaving an empty one. If the code is genuinely solid in some area, say so
+   briefly in the summary — a report that's 100% criticism reads as
+   nitpicking even when every individual point is valid.
+
+6. **Save the report** as a `.html` file (e.g. `review-report.html`, or
+   `review-<component>.html` for a multi-part review) unless the user asked
+   for inline conversation output instead — a report is meant to be shared
+   with a team or attached to a PR, so a real file is usually more useful
+   than scrollback. If a way to hand the file back to the user is
+   available (e.g. sending it directly, or publishing it as a viewable
+   page), prefer that over just naming the path, since the whole point of
+   the HTML format is that it's meant to be looked at, not read as source.
 
 ## Judgment calls worth making explicitly
 
