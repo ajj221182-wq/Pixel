@@ -17,6 +17,9 @@ setup(
         "schedule>=1.2.0",
         "python-daemon>=3.0.0",
     ],
+    extras_require={
+        "support-llm": ["anthropic>=0.40.0"],
+    },
     entry_points={
         "console_scripts": ["pixel=cli:main"],
     },

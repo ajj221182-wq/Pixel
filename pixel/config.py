@@ -20,6 +20,8 @@ class Config:
     reports_dir: Path = field(init=False)
     log_path: Path = field(init=False)
     pid_path: Path = field(init=False)
+    support_db_path: Path = field(init=False)
+    support_repos_path: Path = field(init=False)
 
     # Collector intervals (seconds)
     window_poll_interval: float = 1.0
@@ -52,6 +54,8 @@ class Config:
         self.reports_dir = self.data_dir / "reports"
         self.log_path = self.data_dir / "pixel.log"
         self.pid_path = self.data_dir / "pixel.pid"
+        self.support_db_path = self.data_dir / "support.db"
+        self.support_repos_path = self.data_dir / "support_repos.txt"
 
 
 def load_config() -> Config:

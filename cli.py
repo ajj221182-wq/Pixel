@@ -6,11 +6,15 @@ import click
 
 from pixel.config import load_config
 from pixel.daemon import Daemon
+from pixel.support.cli import support
 
 
 @click.group()
 def main():
     """Pixel — computer activity monitor and reporter."""
+
+
+main.add_command(support)
 
 
 @main.command()

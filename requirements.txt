@@ -7,3 +7,7 @@ Jinja2>=3.1.0
 click>=8.1.0
 schedule>=1.2.0
 python-daemon>=3.0.0
+
+# Optional: enables AI-generated diagnoses in `pixel support diagnose`
+# (falls back to a heuristic summary if not installed / ANTHROPIC_API_KEY unset)
+# anthropic>=0.40.0

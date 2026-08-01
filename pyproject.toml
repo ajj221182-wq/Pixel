@@ -17,6 +17,9 @@ dependencies = [
     "python-daemon>=3.0.0",
 ]
 
+[project.optional-dependencies]
+support-llm = ["anthropic>=0.40.0"]
+
 [project.scripts]
 pixel = "cli:main"
 
