@@ -10,7 +10,7 @@ from urllib.parse import urlparse
 import re
 
 from pixel.storage import BrowserVisit
-from pixel.storage.database import Database
+from pixel.storage.base import StorageBackend
 
 log = logging.getLogger(__name__)
 
@@ -41,7 +41,7 @@ def _extract_domain(url: str) -> str:
 
 
 class BrowserCollector:
-    def __init__(self, config, db: Database, session_id: int):
+    def __init__(self, config, db: StorageBackend, session_id: int):
         self._config = config
         self._db = db
         self._session_id = session_id

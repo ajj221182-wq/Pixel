@@ -14,7 +14,8 @@ from pixel.collectors.browser import BrowserCollector
 from pixel.collectors.keyboard import KeyboardCollector
 from pixel.collectors.screenshot import ScreenshotCollector
 from pixel.collectors.window import WindowCollector
-from pixel.storage.database import Database
+from pixel.storage.base import StorageBackend
+from pixel.storage.factory import create_database
 
 log = logging.getLogger(__name__)
 
@@ -73,7 +74,7 @@ class Daemon:
     def __init__(self, config: Config):
         self._config = config
         self._stop = threading.Event()
-        self._db: Database | None = None
+        self._db: StorageBackend | None = None
         self._session_id: int | None = None
 
     # ── Public control methods ────────────────────────────────────────────
@@ -118,11 +119,10 @@ class Daemon:
             print("Pixel is not running")
             return False
 
-        db_path = self._config.db_path
         last_event = "unknown"
-        if db_path.exists():
+        if self._config.storage_backend != "sqlite" or self._config.db_path.exists():
             try:
-                db = Database(db_path)
+                db = create_database(self._config)
                 ts = db.get_last_event_time()
                 db.close()
                 if ts:
@@ -173,7 +173,7 @@ class Daemon:
         for d in (self._config.data_dir, self._config.screenshots_dir, self._config.reports_dir):
             d.mkdir(parents=True, exist_ok=True)
 
-        self._db = Database(self._config.db_path)
+        self._db = create_database(self._config)
         self._session_id = self._db.start_session(os.getpid())
         _write_pid(self._config.pid_path)
 

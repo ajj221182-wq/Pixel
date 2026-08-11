@@ -16,6 +16,7 @@ setup(
         "click>=8.1.0",
         "schedule>=1.2.0",
         "python-daemon>=3.0.0",
+        "azure-cosmos>=4.7.0",
     ],
     entry_points={
         "console_scripts": ["pixel=cli:main"],

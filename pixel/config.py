@@ -46,6 +46,12 @@ class Config:
     # Logging
     log_level: str = "INFO"
 
+    # Storage backend: "sqlite" (default, local file) or "cosmos" (Azure Cosmos DB, NoSQL API)
+    storage_backend: str = "sqlite"
+    cosmos_endpoint: str = ""
+    cosmos_key: str = ""  # prefer the PIXEL_COSMOS_KEY env var over storing this in pixel.toml
+    cosmos_database_name: str = "pixel"
+
     def __post_init__(self):
         self.db_path = self.data_dir / "pixel.db"
         self.screenshots_dir = self.data_dir / "screenshots"

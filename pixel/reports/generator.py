@@ -65,38 +65,50 @@ def generate_report(report_date: datetime.date, config: Config,
     day_start, day_end = _day_bounds(report_date)
 
     # Read data
-    db_path = config.db_path
-    if not db_path.exists():
-        raise FileNotFoundError(f"Database not found: {db_path}")
+    if config.storage_backend == "cosmos":
+        from pixel.storage.factory import create_database
 
-    conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
-    conn.row_factory = sqlite3.Row
+        db = create_database(config)
+        try:
+            window_events = db.get_window_events(day_start, day_end)
+            keyboard_stats = db.get_keyboard_stats(day_start, day_end)
+            screenshots = db.get_screenshots(day_start, day_end)
+            browser_visits = db.get_browser_visits(day_start, day_end)
+        finally:
+            db.close()
+    else:
+        db_path = config.db_path
+        if not db_path.exists():
+            raise FileNotFoundError(f"Database not found: {db_path}")
 
-    window_events = conn.execute(
-        "SELECT * FROM window_events WHERE started_at < ? AND (ended_at > ? OR ended_at IS NULL) "
-        "ORDER BY started_at",
-        (day_end, day_start),
-    ).fetchall()
-    window_events = [dict(r) for r in window_events]
+        conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+        conn.row_factory = sqlite3.Row
 
-    keyboard_stats = conn.execute(
-        "SELECT * FROM keyboard_stats WHERE interval_start >= ? AND interval_start < ? "
-        "ORDER BY interval_start",
-        (day_start, day_end),
-    ).fetchall()
-    keyboard_stats = [dict(r) for r in keyboard_stats]
+        window_events = conn.execute(
+            "SELECT * FROM window_events WHERE started_at < ? AND (ended_at > ? OR ended_at IS NULL) "
+            "ORDER BY started_at",
+            (day_end, day_start),
+        ).fetchall()
+        window_events = [dict(r) for r in window_events]
 
-    screenshots = conn.execute(
-        "SELECT * FROM screenshots WHERE captured_at >= ? AND captured_at < ? ORDER BY captured_at",
-        (day_start, day_end),
-    ).fetchall()
-    screenshots = [dict(r) for r in screenshots]
+        keyboard_stats = conn.execute(
+            "SELECT * FROM keyboard_stats WHERE interval_start >= ? AND interval_start < ? "
+            "ORDER BY interval_start",
+            (day_start, day_end),
+        ).fetchall()
+        keyboard_stats = [dict(r) for r in keyboard_stats]
 
-    browser_visits = conn.execute(
-        "SELECT * FROM browser_visits WHERE visited_at >= ? AND visited_at < ? ORDER BY visited_at",
-        (day_start, day_end),
-    ).fetchall()
-    browser_visits = [dict(r) for r in browser_visits]
+        screenshots = conn.execute(
+            "SELECT * FROM screenshots WHERE captured_at >= ? AND captured_at < ? ORDER BY captured_at",
+            (day_start, day_end),
+        ).fetchall()
+        screenshots = [dict(r) for r in screenshots]
+
+        browser_visits = conn.execute(
+            "SELECT * FROM browser_visits WHERE visited_at >= ? AND visited_at < ? ORDER BY visited_at",
+            (day_start, day_end),
+        ).fetchall()
+        browser_visits = [dict(r) for r in browser_visits]
 
     # Aggregate window data
     app_totals: dict[str, float] = {}

@@ -7,7 +7,7 @@ from datetime import datetime
 from pathlib import Path
 
 from pixel.storage import ScreenshotRecord
-from pixel.storage.database import Database
+from pixel.storage.base import StorageBackend
 
 log = logging.getLogger(__name__)
 
@@ -19,7 +19,7 @@ def _dir_size(path: Path) -> int:
 
 
 class ScreenshotCollector:
-    def __init__(self, config, db: Database, session_id: int):
+    def __init__(self, config, db: StorageBackend, session_id: int):
         self._config = config
         self._db = db
         self._session_id = session_id
